@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Hospital Management System - Hasibul Hasan</title>
+  <style>
+    * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
+    body { margin: 0; background: #fef2f2; color: #1e293b; }
+    header { background: linear-gradient(135deg, #991b1b, #dc2626); color: #fff; padding: 24px 15px; text-align: center; }
+    header h1 { margin: 0; font-size: 26px; }
+    header p { margin: 5px 0 0; opacity: 0.9; font-size: 14px; }
+    .container { max-width: 1000px; margin: -20px auto 30px; padding: 0 15px; }
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 15px; margin-bottom: 20px; }
+    .stat-card { background: #fff; padding: 18px; border-radius: 10px; box-shadow: 0 4px 12px rgba(0,0,0,0.06); text-align: center; }
+    .stat-card h2 { margin: 0; font-size: 28px; color: #991b1b; }
+    .stat-card p { margin: 4px 0 0; font-size: 13px; color: #64748b; font-weight: 600; }
+    .card { background: #fff; padding: 20px; border-radius: 10px; box-shadow: 0 4px 12px rgba(0,0,0,0.06); margin-bottom: 20px; }
+    .card h3 { margin-top: 0; font-size: 17px; border-bottom: 2px solid #fee2e2; padding-bottom: 8px; }
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; }
+    input, select, button { padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 14px; }
+    input:focus, select:focus { outline: none; border-color: #dc2626; }
+    button { background: #dc2626; color: #fff; border: none; cursor: pointer; font-weight: 600; }
+    button:hover { background: #b91c1c; }
+    .search-box { width: 100%; margin-bottom: 12px; background: #f8fafc; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { padding: 12px; text-align: left; border-bottom: 1px solid #e2e8f0; font-size: 14px; }
+    th { background: #f8fafc; color: #475569; }
+    .badge { padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: 600; background: #fee2e2; color: #991b1b; }
+    .btn-del { background: #475569; padding: 5px 10px; font-size: 12px; }
+    .btn-del:hover { background: #dc2626; }
+    footer { text-align: center; padding: 15px; color: #64748b; font-size: 13px; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>🏥 Hospital Management System</h1>
+    <p>Patient Registration & Doctor Appointment Panel</p>
+  </header>
+
+  <div class="container">
+    <div class="stats">
+      <div class="stat-card"><h2 id="totalPatients">0</h2><p>Active Appointments</p></div>
+      <div class="stat-card"><h2 id="totalDepts" style="color:#0284c7">0</h2><p>Departments Active</p></div>
+    </div>
+
+    <div class="card">
+      <h3>Register Patient Appointment</h3>
+      <div class="form-grid">
+        <input type="text" id="pName" placeholder="Patient Name">
+        <input type="number" id="pAge" placeholder="Age">
+        <input type="text" id="doctor" placeholder="Doctor Name">
+        <select id="dept">
+          <option value="Medicine">Medicine</option>
+          <option value="Cardiology">Cardiology</option>
+          <option value="Orthopedics">Orthopedics</option>
+          <option value="General Surgery">General Surgery</option>
+        </select>
+        <button onclick="addPatient()">+ Add Appointment</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Appointment List</h3>
+      <input type="text" id="search" class="search-box" placeholder="🔍 Search by Patient, Doctor or Department..." onkeyup="renderPatients()">
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Patient Name</th><th>Age</th><th>Doctor</th><th>Department</th><th>Action</th></tr></thead>
+          <tbody id="patientList"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <footer>Developed by <strong>Hasibul Hasan</strong> | Diploma in CST (6th Semester)</footer>
+
+  <script>
+    let patients = JSON.parse(localStorage.getItem('hosp_patients_v2')) || [
+      { name: 'Karim Uddin', age: 42, doctor: 'Dr. Rahman', dept: 'Medicine' },
+      { name: 'Salma Begum', age: 55, doctor: 'Dr. Nusrat', dept: 'Cardiology' }
+    ];
+
+    function renderPatients() {
+      const q = document.getElementById('search').value.toLowerCase();
+      const tbody = document.getElementById('patientList');
+      tbody.innerHTML = '';
+      const depts = new Set();
+
+      patients.forEach((p, i) => {
+        depts.add(p.dept);
+        if (!p.name.toLowerCase().includes(q) && !p.doctor.toLowerCase().includes(q) && !p.dept.toLowerCase().includes(q)) return;
+        tbody.innerHTML += `
+          <tr>
+            <td><strong>${p.name}</strong></td>
+            <td>${p.age} yrs</td>
+            <td>${p.doctor}</td>
+            <td><span class="badge">${p.dept}</span></td>
+            <td><button class="btn-del" onclick="deletePatient(${i})">Discharge</button></td>
+          </tr>`;
+      });
+
+      document.getElementById('totalPatients').innerText = patients.length;
+      document.getElementById('totalDepts').innerText = depts.size;
+      localStorage.setItem('hosp_patients_v2', JSON.stringify(patients));
+    }
+
+    function addPatient() {
+      const name = document.getElementById('pName').value.trim();
+      const age = document.getElementById('pAge').value.trim();
+      const doctor = document.getElementById('doctor').value.trim();
+      const dept = document.getElementById('dept').value;
+      if (!name || !age || !doctor) return alert('Please fill all fields!');
+      patients.unshift({ name, age, doctor, dept });
+      document.getElementById('pName').value = '';
+      document.getElementById('pAge').value = '';
+      document.getElementById('doctor').value = '';
+      renderPatients();
+    }
+
+    function deletePatient(i) { if (confirm('Discharge this patient?')) { patients.splice(i, 1); renderPatients(); } }
+    renderPatients();
+  </script>
+</body>
+</html>
